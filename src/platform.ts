@@ -32,7 +32,9 @@ export const chromePlatform: Platform = {
   version: chrome.runtime.getManifest().version,
   storage: store(chrome.storage.local, 'local'),
   session: store(chrome.storage.session, 'session'),
-  clientName: hasIdentity ? 'Wiro for Chrome' : 'Wiro for Whale',
+  // Each store package has its own OAuth client at Wiro, so the consent page
+  // names the browser: wiro-extension-chrome, -edge, -opera or -whale.
+  clientId: __WIRO_CLIENT_ID__,
   // https://<extension id>.chromiumapp.org/: Chromium catches the redirect to it.
   // Opera supports launchWebAuthFlow but not getRedirectURL, so build it there.
   redirectUri: () => {

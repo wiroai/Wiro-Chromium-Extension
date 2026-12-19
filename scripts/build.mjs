@@ -7,6 +7,8 @@
 //                                    edge, opera and whale
 //
 // Store builds leave the key out, so each store assigns or keeps its own ID.
+// Each package signs in with its own OAuth client at Wiro (CLIENT_IDS); the
+// development build is Chrome's.
 // Opera has no side panel API, so its manifest swaps the side panel for
 // Opera's own sidebar and gives the toolbar button a popup.
 import { build } from 'esbuild';
@@ -30,6 +32,13 @@ const common = {
   // One copy of Preact for the whole bundle, wherever the import comes from.
   alias: { preact },
   logLevel: 'warning',
+};
+
+const CLIENT_IDS = {
+  chrome: 'wiro-extension-chrome',
+  edge: 'wiro-extension-edge',
+  opera: 'wiro-extension-opera',
+  whale: 'wiro-extension-whale',
 };
 
 const baseManifest = JSON.parse(await readFile(resolve(root, 'manifest.json'), 'utf8'));
@@ -67,9 +76,10 @@ function manifestFor(target) {
 async function buildInto(dir, target, withKey) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  await build({ ...common, entryPoints: { background: resolve(root, 'src/background.ts') }, outdir: dir });
-  await build({ ...common, entryPoints: { panel: resolve(root, 'src/panel.ts') }, outdir: dir, loader: { '.css': 'css' } });
-  if (target === 'whale') await build({ ...common, entryPoints: { callback: resolve(root, 'src/callback.ts') }, outdir: dir });
+  const options = { ...common, define: { __WIRO_CLIENT_ID__: JSON.stringify(CLIENT_IDS[target]) } };
+  await build({ ...options, entryPoints: { background: resolve(root, 'src/background.ts') }, outdir: dir });
+  await build({ ...options, entryPoints: { panel: resolve(root, 'src/panel.ts') }, outdir: dir, loader: { '.css': 'css' } });
+  if (target === 'whale') await build({ ...options, entryPoints: { callback: resolve(root, 'src/callback.ts') }, outdir: dir });
   await cp(resolve(root, 'public'), dir, { recursive: true });
   const manifest = manifestFor(target);
   const keyFile = resolve(root, 'dev-key.txt');
