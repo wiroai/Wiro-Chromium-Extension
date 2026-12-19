@@ -65,10 +65,15 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   void chrome.storage.session.set({ [JOB_KEY]: job }).then(showPanelTab);
 });
 
+const oauth = new OAuth(chromePlatform, DEFAULT_CONFIG);
+
+// Versions before 0.2.0 signed in somewhere else. After the update that sign-in
+// is ended and dropped, and the panel asks for a new one.
+chrome.runtime.onInstalled.addListener(() => void oauth.dropOldSignIn());
+
 // Whale build: wiro.ai sends the browser back to the callback page, whose
 // content script (src/callback.ts) hands the address here to finish the
 // sign-in. Other builds sign in with chrome.identity and never get this message.
-const oauth = new OAuth(chromePlatform, DEFAULT_CONFIG);
 
 interface AuthCallback {
   type: string;

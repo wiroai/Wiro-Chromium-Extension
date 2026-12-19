@@ -86,20 +86,22 @@ All four come from the same code. Opera has no side panel API, so its package us
 
 ## How it is built
 
-The shared code (sign-in, MCP client, actions, model gateway, pricing and the panel UI) lives in [Wiro-Extension-Core](https://github.com/wiroai/Wiro-Extension-Core), included here as the `core/` submodule. This repo adds the Chromium parts:
+The shared code (sign-in, the Wiro API client, actions, model gateway, pricing and the panel UI) lives in [Wiro-Extension-Core](https://github.com/wiroai/Wiro-Extension-Core), included here as the `core/` submodule. This repo adds the Chromium parts:
 
-- `src/platform.ts`: storage, the sign-in window (`chrome.identity.launchWebAuthFlow`) and tabs.
+- `src/platform.ts`: storage, the sign-in window (`chrome.identity.launchWebAuthFlow`), tabs and the package's OAuth client id.
 - `src/background.ts`: the service worker. It builds the right-click menus and opens the side panel, or a tab where there is no side panel.
 - `src/panel.ts`, `public/panel.html`: the panel page.
 - `src/callback.ts`: Whale package only. A content script on Wiro's sign-in callback page that hands the result to the background, which finishes the sign-in.
 - `manifest.json`: Manifest V3.
-- `scripts/build.mjs`: the esbuild build for development and for the store packages. The bundle is not minified.
+- `scripts/build.mjs`: the esbuild build for development and for the store packages, each with its own OAuth client id. The bundle is not minified.
 
 After a core change: `git -C core pull origin main`, rebuild, and commit the new `core` pointer.
 
 ## Sign-in
 
-The extension signs in with a Wiro account through the OAuth 2.1 server at `mcp.wiro.ai`, with PKCE, so no API key is stored in the browser. Its redirect address is `https://<extension-id>.chromiumapp.org/`. A development build carries the public key in `dev-key.txt`, so its ID stays `dgnlhjpdifdkkfglhhiafpedepmhckbn` on every machine. The private key is not in this repo.
+The extension signs in with a Wiro account through Wiro's OAuth 2.1 server on `api.wiro.ai`, with PKCE, so no API key is stored in the browser, and then calls the Wiro API (`https://api.wiro.ai/v1`) directly. Each store package has its own OAuth client (`wiro-extension-chrome`, `wiro-extension-edge`, `wiro-extension-opera`, `wiro-extension-whale`), so Wiro's consent page names the browser; a development build uses Chrome's. Its redirect address is `https://<extension-id>.chromiumapp.org/`. A development build carries the public key in `dev-key.txt`, so its ID stays `dgnlhjpdifdkkfglhhiafpedepmhckbn` on every machine. The private key is not in this repo.
+
+Version 0.2.0 asks everyone to sign in once more: the sign-in of earlier versions is ended and removed.
 
 The Whale package has no `identity` permission. It opens the sign-in page in a tab, Wiro sends the browser back to `https://wiro.ai/extension/callback`, and the extension finishes the sign-in there.
 
